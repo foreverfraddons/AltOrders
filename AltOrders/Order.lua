@@ -9,6 +9,23 @@ local N = W.St("new")
 N.stock, N.find, N.shut, N.list, N.how = true, "", {}, {}, {}
 -- what's left out: the levels from .. to; the groups in A.db.hide; the order in the groups: nil = by buff and name, "cheap", "worth"
 local function money(v) return A.Money(v >= 10000 and floor(v / 100 + 0.5) * 100 or v >= 1 and floor(v + 0.5) or 1) end
+-- a profit in words, and its colour
+local function gain(v) if v > -0.5 and v < 0.5 then return "0c", "dim" end return (v < 0 and "-" or "+") .. money(math.abs(v)), v < 0 and "bad" or "good" end
+-- under the item's tooltip: how the profit comes about
+local function sums(e)
+  local cost, miss = D.Cost(e.spell)
+  local ah, v = D.Sells(e.r.m)
+  local worth, how = D.Worth(e.r.m)
+  local function line(name, t, best) return name .. ": " .. t .. (best and A.Color(T.HEX.gold, "  (the higher one)") or "") end
+  local both = ah and v
+  local p, c
+  if cost and worth then p, c = gain(worth - cost) end
+  return { "For one:", line("Materials", cost and money(cost) or ("no price for %d of them"):format(miss or 1)),
+    line("Auction house", ah and money(ah) or D.Binds(e.r.m) and "can't be sold there, it's soulbound" or "no price", both and how == "ah"), line("Vendor", v and money(v) or "nothing", both and how == "vendor"),
+    p and ("Profit: " .. A.Color(T.HEX[c], p)) or "Profit: not known",
+    -- (arrows, bullets: the cost is for the whole batch until the window has told how many that is)
+    e.r.guess and A.Color(T.HEX.dim, "Counted as one per craft. Open the profession window once if it makes several.") or nil }
+end
 local function fits(e)
   if not N.from and not N.to then return true end
   local lv, unknown = D.UseLevel(e.r.m)
@@ -84,9 +101,14 @@ local function grouped(all)
           by[key] = x; out[#out + 1] = x
         end
         local z = { e = e, name = name, b = b }
-        if sort == "cheap" then z.v = D.Cost(e.spell) elseif sort == "worth" then z.v, z.how = D.Worth(e.r.m) end
+        if sort == "cheap" then z.v = D.Cost(e.spell) elseif sort == "worth" then z.v, z.how = D.Worth(e.r.m)
+        elseif sort == "profit" then
+          local cost = D.Cost(e.spell)
+          local worth, how = D.Worth(e.r.m)
+          if cost and worth then z.v, z.how = worth - cost, how end
+        end
         -- (the group with the best one comes first)
-        if z.v and (not x.v or sort == "cheap" and z.v < x.v or sort == "worth" and z.v > x.v) then x.v = z.v end
+        if z.v and (not x.v or sort == "cheap" and z.v < x.v or sort ~= "cheap" and z.v > x.v) then x.v = z.v end
         x.list[#x.list + 1] = z
       end
     end
@@ -319,14 +341,15 @@ W.Page({ key = "new", before = "orders", title = "New order", tab = "New order",
   field(87, "to", { "Up to level", "Leaves out what takes a higher level. Empty: up to the highest." })
   local usable = not N.from and N.to == my
   top:Button(126, fy, 70, 24, "I can use", function() N.from, N.to = nil, not usable and my or nil; W.Refresh() end, { sel = usable, tip = { "I can use", ("Only what the character you're on can use now: up to level %d."):format(my) } })
-  local bx = 212
+  local bx = 202
   local ah = D.Auctions()
   local src = ah and "Prices: Auctionator's last scan, and vendors." or "Without Auctionator only vendor prices are known."
-  for _, k in ipairs({ { nil, "By name", 64, { "By name", "Foods and elixirs by what they give, everything else by name." } },
-    { "cheap", "Cheapest", 70, { "Cheapest first", "What the materials for one cost to buy, the cheapest first. What you have already isn't taken off. " .. src } },
-    { "worth", "Worth most", 82, { "Worth most first", "What one sells for, the most first. " .. src } } }) do
+  for _, k in ipairs({ { nil, "By name", 60, { "By name", "Foods and elixirs by what they give, everything else by name." } },
+    { "cheap", "Cheapest", 66, { "Cheapest first", "What the materials for one cost to buy, the cheapest first. What you have already isn't taken off. " .. src } },
+    { "worth", "Worth most", 78, { "Worth most first", "What one sells for, the most first. " .. src } },
+    { "profit", "Profit", 48, { "Most profit first", "What one sells for at the auction house or to a vendor, whichever is higher, less what its materials cost. The auction house's own cut isn't taken off. " .. src } } }) do
     top:Button(bx, fy, k[3], 24, k[2], function() A.db.sort = k[1]; N.at = nil; W.Refresh() end, { sel = A.db.sort == k[1], tip = k[4] })
-    bx = bx + k[3] + 4
+    bx = bx + k[3] + 3
   end
   local gone = 0
   for _ in pairs(A.db.hide) do gone = gone + 1 end
@@ -399,15 +422,17 @@ W.Page({ key = "new", before = "orders", title = "New order", tab = "New order",
           local cx, cy = (i - 1) % 2 * (cw + 6), y + floor((i - 1) / 2) * 44
           local _, q, icon = D.Item(e.r.m)
           local has = find(e.spell) ~= nil
-          c:Card(cx, cy, cw, 40, { sel = has, item = e.r.m, fn = function() toggle(e) end })
+          c:Card(cx, cy, cw, 40, { sel = has, item = e.r.m, fn = function() toggle(e) end, tip = A.db.sort == "profit" and function() return sums(e) end or nil })
           c:Icon(cx + 7, cy + 7, 26, icon, T.Kit.Qual(q))
           local lv, lc = level(e.r.m)
           c:Text(cx + cw - 7, cy + 5, 62, lv, 12, lc, { right = true })
           c:Text(cx + 42, cy + 5, cw - 115, x.name, 12, T.Kit.Qual(q))
           local pw = 0
           if A.db.sort then
-            local t = x.v and money(x.v) or "no price"
-            c:Text(cx + cw - 24, cy + 21, 112, x.v and (A.db.sort == "cheap" and "costs " or x.how == "ah" and "worth " or "vendor ") .. t or t, 11, x.v and "gold" or "dim", { right = true })
+            local t, tc = x.v and money(x.v) or "no price", x.v and "gold" or "dim"
+            if A.db.sort == "profit" and x.v then t, tc = gain(x.v); t = t .. (x.how == "ah" and "  AH" or "  vendor")
+            elseif x.v then t = (A.db.sort == "cheap" and "costs " or x.how == "ah" and "worth " or "vendor ") .. t end
+            c:Text(cx + cw - 24, cy + 21, 112, t, 11, tc, { right = true })
             pw = 100
           end
           c:Text(cx + 42, cy + 21, cw - 64 - pw, S.Name(e.who[1]) .. (#e.who > 1 and A.Color(T.HEX.dim, " +" .. #e.who - 1) or "") .. (x.b[1] and "   " .. A.Color(T.HEX.gold, O.Words(x.b)) or ""), 11, "dim")

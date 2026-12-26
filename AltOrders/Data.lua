@@ -214,14 +214,19 @@ function D.Auctions() local x = _G.Auctionator and _G.Auctionator.API and _G.Auc
 -- kept for a little while: one look at the page asks for the same materials over and over
 local prices, costs, looked, mates = {}, {}, nil, {}
 local function fresh() local now = GetTime(); if not looked or now - looked > 15 then prices, costs, looked, mates = {}, {}, now, A.Scan.List(A.me) end end
--- what the auction house or a vendor gives for one: the price, "ah" / "vendor"; nil: nobody knows
-function D.Worth(item)
+-- what the auction house gives for one, what a vendor gives; nil: nobody knows, or it can't be sold there
+function D.Sells(item)
   local ah = not D.Binds(item) and auctionator("Auction", item) or nil
   local v = select(11, (C_Item and C_Item.GetItemInfo or GetItemInfo)(item))
   if type(v) ~= "number" or A.Secret(v) then v = (row("iprice", item) or {})[2] end
   v = tonumber(v) or 0
-  if ah and ah >= v then return ah, "ah" end
-  if v > 0 then return v, "vendor" end
+  return ah, v > 0 and v or nil
+end
+-- the higher of the two, and which one it is: "ah" / "vendor"
+function D.Worth(item)
+  local ah, v = D.Sells(item)
+  if ah and ah >= (v or 0) then return ah, "ah" end
+  if v then return v, "vendor" end
 end
 -- what a vendor who always has it takes for one
 local function shop(item, side)
