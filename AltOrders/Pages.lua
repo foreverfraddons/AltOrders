@@ -77,13 +77,15 @@ end, draw = function(c, w)
   -- (each order in a box of its own: who it's for, what it is, what to do for it, its buttons)
   for _, g in ipairs(groups) do
     local r = g[1]
-    local done = W.Box(c, x, cols[1], cw, { on = A.Route.Has(r.id), title = r.to == A.me and "For you" or "For " .. S.Name(r.to), sub = "made by " .. X.Who(r.who), items = r.items, fn = function() W.Show("orders", r.id) end })
+    local done = W.Box(c, x, cols[1], cw, { on = A.Route.Has(r.id), title = r.to == A.me and "For you" or "For " .. S.Name(r.to), sub = (r.fetch and "sent by " or "made by ") .. X.Who(r.who), items = r.items, fn = function() W.Show("orders", r.id) end })
     local y = done.y
     for _, e in ipairs(g[2]) do
       y = y + W.Tile(c, x + 7, y, cw - 14, { title = e.title, sub = e.sub, off = e.off, item = e.item, icon = e.icon, sel = first, buttons = W.StepButtons(e) }) + 6
       first = false
     end
-    if #g[2] == 0 then local _, th = c:Text(x + 11, y, cw - 22, "Nothing to do here for it right now.", 11, "dim", { wrap = true }); y = y + th + 8 end
+    local gone = 0
+    for _, q in ipairs(r.list) do if q.fetch and q.bad then gone = gone + q.bad; local _, th = c:Text(x + 11, y, cw - 22, ("Nobody has %d x %s any more."):format(q.bad, D.Link(q.item)), 11, "bad", { wrap = true }); y = y + th + 8 end end
+    if #g[2] == 0 and gone == 0 then local _, th = c:Text(x + 11, y, cw - 22, "Nothing to do here for it right now.", 11, "dim", { wrap = true }); y = y + th + 8 end
     for _, b in ipairs(W.StartButtons(r)) do c:Button(x + 7, y, cw - 14, 24, b[1], b[2], { sel = b[3], dim = b[4] }); y = y + 28 end
     cols[1] = done.close(y + 3) + 12
   end
@@ -145,7 +147,7 @@ end, draw = function(c, w)
   x = column(4, "Finished", #done)
   for i = #done, max(1, #done - 7), -1 do
     local r = done[i]
-    tile(4, x, { title = X.Words(r.items, 4), sub = ("%s made it for %s, %s"):format(S.Name(r.who), X.Who(r.to), A.Ago(r.ended)), item = r.items[1].item, fn = function() W.Show("orders", r.id) end })
+    tile(4, x, { title = X.Words(r.items, 4), sub = (r.fetch and "%s sent it to %s, %s" or "%s made it for %s, %s"):format(S.Name(r.who), X.Who(r.to), A.Ago(r.ended)), item = r.items[1].item, fn = function() W.Show("orders", r.id) end })
   end
   for i = 1, 4 do deep = max(deep, cols[i]) end
   return deep
@@ -289,7 +291,7 @@ W.Page({ key = "orders", title = "Orders", tab = "Orders", split = 270, enter = 
   end
   c:Icon(0, 2, 34, select(3, D.Item(r.items[1].item)), true)
   c:Text(44, 3, w - 150, r.to == A.me and "Order for you" or "Order for " .. S.Name(r.to), 15, "text")
-  c:Text(44, 23, w - 150, ("made by %s, ordered %s"):format(X.Who(r.who), A.Ago(r.t)), 12, "dim")
+  c:Text(44, 23, w - 150, (r.fetch and "sent by %s, ordered %s" or "made by %s, ordered %s"):format(X.Who(r.who), A.Ago(r.t)), 12, "dim")
   local cy = 50
   if not r.state then
     local sure = O.sure == r.id
@@ -317,7 +319,7 @@ W.Page({ key = "orders", title = "Orders", tab = "Orders", split = 270, enter = 
       end, { right = true, dim = true, tip = "Only this part of the order." })
     end
     local ty = box.y
-    if q.bad then local _, th = c:Text(10, ty, w - 24, "None of your characters can make this at the moment.", 12, "bad", { wrap = true }); ty = ty + th + 8 end
+    if q.bad then local _, th = c:Text(10, ty, w - 24, q.fetch and ("Nobody has %s any more."):format(q.bad == q.n and "it" or ("the other %d"):format(q.bad)) or "None of your characters can make this at the moment.", 12, "bad", { wrap = true }); ty = ty + th + 8 end
     for _, o in ipairs(P.Kids(st, q.id)) do ty = W.Tree(c, 10, ty, w - 24, st, o, O.open) + 4 end
     cy = box.close(ty) + 12
   end

@@ -6,6 +6,7 @@ An addon for **World of Warcraft: Forever**: work orders between your own charac
 
 ## What it does
 - **Order from any character:** every recipe your characters know in one place, sorted by profession, stat, type or slot, with the character who makes it. Put what you want on a list and send it.
+- **Find it fast:** filter by level, sort by what's cheapest to make or worth most (prices from Auctionator's last scan), hide the categories you don't care about.
 - **Materials from everywhere:** it knows what every character has in its bags, bank and mail. What's missing is mailed by another character, gathered, bought or made: you can change how.
 - **The board:** what to do now, what you're waiting for, what's in the mail and what's finished. Everything one character makes for another is one order.
 - **One trip for all orders:** fetch the materials for all of them, craft everything, mail everything.

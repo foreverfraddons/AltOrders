@@ -7,6 +7,15 @@ local D, S, P, C, X, W, O = A.Data, A.Scan, A.Plan, A.Craft, A.Steps, A.Window, 
 local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
 local N = W.St("new")
 N.stock, N.find, N.shut, N.list, N.how = true, "", {}, {}, {}
+-- what's left out: the levels from .. to; the groups in A.db.hide; the order in the groups: nil = by buff and name, "cheap", "worth"
+local function money(v) return A.Money(v >= 10000 and floor(v / 100 + 0.5) * 100 or v >= 1 and floor(v + 0.5) or 1) end
+local function fits(e)
+  if not N.from and not N.to then return true end
+  local lv, unknown = D.UseLevel(e.r.m)
+  if unknown then return true end
+  lv = max(1, lv)
+  return lv >= (N.from or 1) and lv <= (N.to or 999)
+end
 local MOST = 160                         -- recipes open at once: past that a group starts closed
 
 local function rank(id, line) local c = A.db.chars[id]; local p = c and c.profs[line]; return p and p.rank or 0 end
@@ -46,9 +55,12 @@ local function catalogue()
   end)
   return out, lines
 end
--- the ones to show, in their groups: { { name, key, elixirs, list = { { e, name, buffs }, ... } }, ... }
+-- the ones to show, in their groups: { { name, key, elixirs, list = { { e, name, buffs, v = what it costs or is worth }, ... } }, ... };
+-- the groups there are before anything is left out: { { name, rank, n }, ... }; how many the levels leave out, how many the groups
 local function grouped(all)
   local q, by, out = N.find:lower():match("^%s*(.-)%s*$"), {}, {}
+  local kinds, low, away = {}, 0, 0
+  local sort = A.db.sort
   for _, e in ipairs(all) do
     if q ~= "" or e.r.s == N.line then
       local g, name, b = O.Group(e)
@@ -59,19 +71,36 @@ local function grouped(all)
         hit = table.concat(t, " / "):lower():find(q, 1, true) ~= nil
       end
       if hit then
+        local k = kinds[g]
+        if not k then k = { name = g, rank = O.Rank(g), n = 0 }; kinds[g] = k; kinds[#kinds + 1] = k end
+        k.n = k.n + 1
+        if A.db.hide[g] then away = away + 1; hit = false elseif not fits(e) then low = low + 1; hit = false end
+      end
+      if hit then
         local key = e.r.s .. g
         local x = by[key]
         if not x then
           x = { key = key, name = q ~= "" and (D.PROF[e.r.s] or "") .. ": " .. g or g, line = e.r.s, rank = O.Rank(g), kind = g, list = {} }
           by[key] = x; out[#out + 1] = x
         end
-        x.list[#x.list + 1] = { e = e, name = name, b = b }
+        local z = { e = e, name = name, b = b }
+        if sort == "cheap" then z.v = D.Cost(e.spell) elseif sort == "worth" then z.v, z.how = D.Worth(e.r.m) end
+        -- (the group with the best one comes first)
+        if z.v and (not x.v or sort == "cheap" and z.v < x.v or sort == "worth" and z.v > x.v) then x.v = z.v end
+        x.list[#x.list + 1] = z
       end
     end
   end
-  table.sort(out, function(a, b) if a.line ~= b.line then return (D.PROF[a.line] or "") < (D.PROF[b.line] or "") end if a.rank ~= b.rank then return a.rank < b.rank end return a.name < b.name end)
+  local function before(a, b) if sort == "cheap" then return a < b end return a > b end
+  table.sort(kinds, function(a, b) if a.rank ~= b.rank then return a.rank < b.rank end return a.name < b.name end)
+  table.sort(out, function(a, b)
+    if (a.v ~= nil) ~= (b.v ~= nil) then return a.v ~= nil end
+    if a.v and a.v ~= b.v then return before(a.v, b.v) end
+    if a.line ~= b.line then return (D.PROF[a.line] or "") < (D.PROF[b.line] or "") end if a.rank ~= b.rank then return a.rank < b.rank end return a.name < b.name end)
   for _, g in ipairs(out) do
     table.sort(g.list, function(a, b)
+      if (a.v ~= nil) ~= (b.v ~= nil) then return a.v ~= nil end
+      if a.v and a.v ~= b.v then return before(a.v, b.v) end
       local x, y = a.b[1], b.b[1]
       if (x ~= nil) ~= (y ~= nil) then return x ~= nil end
       if x and x[1] ~= y[1] then return O.Stat(x[1]) < O.Stat(y[1]) end
@@ -80,7 +109,7 @@ local function grouped(all)
       return a.e.spell < b.e.spell
     end)
   end
-  return out, q ~= ""
+  return out, q ~= "", kinds, low, away
 end
 
 -- ------------------------------------------------------------------ the list
@@ -241,13 +270,13 @@ local function level(item)
   return "Level " .. lv, me and me.level and me.level < lv and "bad" or "gold"
 end
 local function step(l) return max(1, (D.Recipe(l.spell) or {}).y or 1) end
-W.Page({ key = "new", before = "orders", title = "New order", tab = "New order", right = 306, head = 102, draw = function(c, w, h, b)
+W.Page({ key = "new", before = "orders", title = "New order", tab = "New order", right = 306, head = 132, draw = function(c, w, h, b)
   local top, right, rw = b.top, b.right, b.rw
   local all, lines = catalogue()
   local on
   for _, l in ipairs(lines) do if l.line == N.line then on = l end end
   if not on then on = lines[1]; for _, l in ipairs(lines) do if l.n > 0 and on.n == 0 then on = l end end N.line = on and on.line end
-  local groups, looking = grouped(all)
+  local groups, looking, kinds, low, away = grouped(all)
   -- the professions
   local many = max(1, #lines)
   local tw = min(116, floor((b.tw - (many - 1) * 5) / many))
@@ -264,8 +293,44 @@ W.Page({ key = "new", before = "orders", title = "New order", tab = "New order",
   local box = top:Input(0, 68, mw - 96, 24, N.find, function(t) N.find = t; W.Refresh() end, { hint = "Search everything: strength, bag, a character ..." })
   if not box.live then
     box.live = true
+    box:SetScript("OnEscapePressed", function(s) if W.Shown("new") then N.find = s.was end s:SetText(s.was); s:ClearFocus(); W.Refresh() end)
     box:SetScript("OnTextChanged", function(s) if s.typing and W.Shown("new") then N.find = s:GetText() or ""; A.Throttle("window", 0.15, W.Refresh) end end)
   end
+  -- what's left out, and what comes first
+  local fy = 98
+  local function field(x, key, tip)
+    local f = top:Input(x, fy, 34, 24, N[key] and tostring(N[key]) or "", function(t) local n = tonumber(t:match("%d+") or ""); N[key] = n and n > 0 and min(99, floor(n)) or nil; W.Refresh() end, { hint = "-", tip = tip })
+    if not f.lives then
+      f.lives = true
+      f:SetScript("OnTextChanged", function(s)
+        if not s.typing or not W.Shown("new") or not s.key then return end
+        local n = tonumber((s:GetText() or ""):match("%d+") or "")
+        N[s.key] = n and n > 0 and min(99, floor(n)) or nil
+        A.Throttle("window", 0.3, W.Refresh)
+      end)
+      f:SetScript("OnEscapePressed", function(s) if s.key then local n = tonumber(s.was:match("%d+") or ""); N[s.key] = n and n > 0 and min(99, n) or nil end s:SetText(s.was); s:ClearFocus(); W.Refresh() end)
+    end
+    f.key = key
+  end
+  local my = S.Me() and S.Me().level or 1
+  top:Text(0, fy + 6, 34, "Level", 12, "dim")
+  field(35, "from", { "From level", "Leaves out what takes a lower level. Empty: from the first." })
+  top:Text(72, fy + 6, 14, "to", 12, "dim")
+  field(87, "to", { "Up to level", "Leaves out what takes a higher level. Empty: up to the highest." })
+  local usable = not N.from and N.to == my
+  top:Button(126, fy, 70, 24, "I can use", function() N.from, N.to = nil, not usable and my or nil; W.Refresh() end, { sel = usable, tip = { "I can use", ("Only what the character you're on can use now: up to level %d."):format(my) } })
+  local bx = 212
+  local ah = D.Auctions()
+  local src = ah and "Prices: Auctionator's last scan, and vendors." or "Without Auctionator only vendor prices are known."
+  for _, k in ipairs({ { nil, "By name", 64, { "By name", "Foods and elixirs by what they give, everything else by name." } },
+    { "cheap", "Cheapest", 70, { "Cheapest first", "What the materials for one cost to buy, the cheapest first. What you have already isn't taken off. " .. src } },
+    { "worth", "Worth most", 82, { "Worth most first", "What one sells for, the most first. " .. src } } }) do
+    top:Button(bx, fy, k[3], 24, k[2], function() A.db.sort = k[1]; N.at = nil; W.Refresh() end, { sel = A.db.sort == k[1], tip = k[4] })
+    bx = bx + k[3] + 4
+  end
+  local gone = 0
+  for _ in pairs(A.db.hide) do gone = gone + 1 end
+  top:Button(mw, fy, 0, 24, gone > 0 and ("Categories (%d hidden)"):format(gone) or "Categories", function() N.pick = not N.pick or nil; W.Refresh() end, { right = true, sel = N.pick, tip = { "Categories", "Pick which ones are shown. It counts for every profession and is remembered." } })
   local open, sum = false, 0
   for _, g in ipairs(groups) do
     -- (hundreds of recipes: what comes after the first ones starts closed, until you open it)
@@ -282,12 +347,33 @@ W.Page({ key = "new", before = "orders", title = "New order", tab = "New order",
   for _, x in ipairs(ready) do if not who[x.d.who] then who[x.d.who] = true; makers = makers + 1 end end
   local rx = b.tw - rw
   if #N.list > 0 then
-    top:Button(rx, 68, 60, 24, "Clear", function() N.list, N.how = {}, {}; W.Refresh() end, { dim = true })
-    if #ready > 0 then top:Button(rx + 66, 68, rw - 66, 24, makers == 1 and "Send order" or ("Send %d orders"):format(makers), send, { sel = true }) end
-  else top:Text(rx + 2, 72, rw, "Your list", 14, "accent") end
+    top:Button(rx, 98, 60, 24, "Clear", function() N.list, N.how = {}, {}; W.Refresh() end, { dim = true })
+    if #ready > 0 then top:Button(rx + 66, 98, rw - 66, 24, makers == 1 and "Send order" or ("Send %d orders"):format(makers), send, { sel = true }) end
+  else top:Text(rx + 2, 103, rw, "Your list", 14, "accent") end
 
   -- what there is, in its groups
   local y, drawn, left = 0, 0, 0
+  if N.pick then
+    local card = c:Card(0, 0, w, 10, { under = true, line = "accent" })
+    c:Text(9, 7, w - 130, "Press a category to hide it or show it again.", 12, "dim")
+    if gone > 0 then c:Button(w - 6, 4, 0, 20, "Show all", function() A.db.hide = {}; W.Refresh() end, { right = true, dim = true }) end
+    local kx, ky = 8, 28
+    local function chip(name, n)
+      local on = not A.db.hide[name]
+      local kw, kb = c:Button(kx, ky, 0, 22, name .. (n and " " .. n or ""), function() A.db.hide[name] = on or nil; W.Refresh() end, { sel = on, dim = not on, tip = on and "Shown. Press to hide it." or "Hidden. Press to show it." })
+      if kx + kw > w - 8 and kx > 8 then kx, ky = 8, ky + 26; kb:ClearAllPoints(); kb:SetPoint("TOPLEFT", c.body, "TOPLEFT", kx, -ky) end
+      kx = kx + kw + 5
+    end
+    local here = {}
+    for _, k in ipairs(kinds) do here[k.name] = true; chip(k.name, k.n) end
+    -- (hidden, but not in this profession)
+    local rest = {}
+    for name in pairs(A.db.hide) do if not here[name] then rest[#rest + 1] = name end end
+    table.sort(rest)
+    for _, name in ipairs(rest) do chip(name) end
+    card:SetHeight(ky + 30)
+    y = ky + 38
+  end
   local cw = floor((w - 6) / 2)
   for _, g in ipairs(groups) do
     local shut = not looking and g.shut
@@ -295,11 +381,12 @@ W.Page({ key = "new", before = "orders", title = "New order", tab = "New order",
       c:Card(0, y, w, 26, { fill = "bg", alpha = 1, fn = function() if not looking then N.shut[g.key] = not shut; W.Refresh() end end })
       c:Rect(2, y + 2, w - 4, 22, "accent", 0.1)
       c:Icon(7, y + 6, 14, "Interface\\Buttons\\UI-" .. (shut and "Plus" or "Minus") .. "Button-Up")
-      c:Text(26, y + 6, w - 190, g.name .. A.Color(T.HEX.dim, "  " .. #g.list), 13, "accent")
+      c:Text(26, y + 6, w - 240, g.name .. A.Color(T.HEX.dim, "  " .. #g.list), 13, "accent")
+      local hw = c:Button(w - 4, y + 3, 0, 20, "Hide", function() A.db.hide[g.kind] = true; W.Refresh() end, { right = true, dim = true, tip = { "Hide " .. g.kind, "Leaves it out in every profession. \"Categories\" above brings it back." } })
       local buffs = 0
       for _, x in ipairs(g.list) do if x.b[1] then buffs = buffs + 1 end end
       if g.kind == "Elixirs" and buffs > 1 then
-        c:Button(w - 4, y + 3, 0, 20, "One of each buff", function() oneOfEach(g) end, { right = true, tip = { "One of each buff", "Puts one elixir on your list for each buff that isn't there yet: the strongest one this character can use." } })
+        c:Button(w - 9 - hw, y + 3, 0, 20, "One of each buff", function() oneOfEach(g) end, { right = true, tip = { "One of each buff", "Puts one elixir on your list for each buff that isn't there yet: the strongest one this character can use." } })
       end
       y = y + 30
       if not shut then
@@ -317,7 +404,13 @@ W.Page({ key = "new", before = "orders", title = "New order", tab = "New order",
           local lv, lc = level(e.r.m)
           c:Text(cx + cw - 7, cy + 5, 62, lv, 12, lc, { right = true })
           c:Text(cx + 42, cy + 5, cw - 115, x.name, 12, T.Kit.Qual(q))
-          c:Text(cx + 42, cy + 21, cw - 64, S.Name(e.who[1]) .. (#e.who > 1 and A.Color(T.HEX.dim, " +" .. #e.who - 1) or "") .. (x.b[1] and "   " .. A.Color(T.HEX.gold, O.Words(x.b)) or ""), 11, "dim")
+          local pw = 0
+          if A.db.sort then
+            local t = x.v and money(x.v) or "no price"
+            c:Text(cx + cw - 24, cy + 21, 112, x.v and (A.db.sort == "cheap" and "costs " or x.how == "ah" and "worth " or "vendor ") .. t or t, 11, x.v and "gold" or "dim", { right = true })
+            pw = 100
+          end
+          c:Text(cx + 42, cy + 21, cw - 64 - pw, S.Name(e.who[1]) .. (#e.who > 1 and A.Color(T.HEX.dim, " +" .. #e.who - 1) or "") .. (x.b[1] and "   " .. A.Color(T.HEX.gold, O.Words(x.b)) or ""), 11, "dim")
           c:Text(cx + cw - 8, cy + 20, 14, has and "-" or "+", 14, "gold", { right = true })
         end
         y = y + ceil(rows / 2) * 44 + 2
@@ -325,12 +418,26 @@ W.Page({ key = "new", before = "orders", title = "New order", tab = "New order",
     end
   end
   if left > 0 then c:Text(4, y, w, ("and %d more: type a little more of the name."):format(left), 12, "dim"); y = y + 20 end
-  if #groups == 0 then
+  if #groups == 0 and low + away > 0 then
+    local t = away == 0 and ("The levels you picked leave out all %d."):format(low) or low == 0 and ("All %d are in categories you've hidden."):format(away) or ("Nothing left to show: %d are in hidden categories, %d don't fit the levels."):format(away, low)
+    local _, th = c:Text(2, y + 4, w - 4, t, 12, "dim", { wrap = true })
+    y = y + th + 12
+    if low > 0 then c:Button(0, y, 0, 24, "Any level", function() N.from, N.to = nil, nil; W.Refresh() end); end
+    if away > 0 then c:Button(low > 0 and 84 or 0, y, 0, 24, "Show all categories", function() A.db.hide = {}; W.Refresh() end) end
+    y = y + 34
+  elseif #groups == 0 then
     local t = looking and "Nothing your characters can make has that in it."
       or on and ("No recipes known yet. Log in to %s and open the profession window once: AltOrders reads the recipes there."):format(on.best and S.Name(on.best) or "that character")
       or "No recipes known yet. Log in to each of your characters once and open their profession windows: AltOrders reads what they can make and what they have."
-    local _, th = c:Text(2, 4, w - 4, t, 12, "dim", { wrap = true })
-    y = th + 10
+    local _, th = c:Text(2, y + 4, w - 4, t, 12, "dim", { wrap = true })
+    y = y + th + 10
+  end
+  if #groups > 0 and low + away > 0 then
+    local t = {}
+    if low > 0 then t[1] = low .. " by level" end
+    if away > 0 then t[#t + 1] = away .. " in hidden categories" end
+    c:Text(4, y + 2, w - 8, "Left out: " .. table.concat(t, ", ") .. ".", 11, "dim")
+    y = y + 20
   end
 
   -- the list

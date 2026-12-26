@@ -1,6 +1,7 @@
 -- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- Who does what. You ask for something (a request); from it come orders, each with one character that has to deliver an item to another:
---   request  { id, item, spell, n, to, who = the one asked to make it, stock = false: made new, t, state = nil / "done" / "cancelled", way }
+--   request  { id, item, spell, n, to, who = the one asked to make it, stock = false: made new, t, state = nil / "done" / "cancelled", way,
+--              fetch = true: nothing to make (no spell), who has it lying there and mails it }
 --   order    { id, req, up = the order it's for (nil: for the request), item, n, who, to, how = "craft" / "stock" / "farm", spell, kind,
 --              sent, got = mailed / taken out of the mail, made = crafted, way = { [item] = your own choice where to get it }, done }
 -- Everything is worked out anew whenever something changed (P.Run): what every character has is handed out to the orders, oldest first;
@@ -38,6 +39,8 @@ function P.Groups(keep)
       out[#out + 1] = g
     end
     g.list[#g.list + 1] = r
+    -- (all of it only has to be sent)
+    g.fetch = (#g.list == 1 or g.fetch) and r.fetch or nil
     g.set[r.id] = true
     local i
     for _, x in ipairs(g.items) do if x.item == r.item then i = x end end
@@ -65,7 +68,7 @@ function P.Merge()
   end
 end
 function P.Same(q, d)
-  return not q.state and P.Key(q) == P.Key(d) and q.item == d.item and q.spell == d.spell and (q.stock == false) == (d.stock == false)
+  return not q.state and P.Key(q) == P.Key(d) and q.item == d.item and q.spell == d.spell and (q.fetch == true) == (d.fetch == true) and (q.stock == false) == (d.stock == false)
     and not (q.way and next(q.way)) and not (d.way and next(d.way))
 end
 function P.Live() return { reqs = A.db.reqs, orders = A.db.orders, view = P.view, id = A.NewId } end
@@ -364,7 +367,8 @@ local function solve(st)
       for _, o in ipairs(P.Kids(st, r.id)) do sum = sum + o.n end
       local x = r.n - sum
       r.bad = nil
-      if x > 0 then
+      -- (something that only has to be sent: further down)
+      if x > 0 and not r.fetch then
         if r.stock ~= false and r.to ~= r.who then
           for _, c in ipairs(holders(r.item, r.to)) do
             if c ~= r.who and x > 0 then local k = take(c, r.item, x, true); if k > 0 then x = x - k; order(r.id, nil, r.item, k, c, r.to, "stock") end end
@@ -394,7 +398,24 @@ local function solve(st)
     if not again then
       for _, o in ipairs(byId(orders, function(o) return o.how == "craft" and not o.done and st.view[o.id] ~= nil end)) do if orders[o.id] then spare(o); swap(o) end end
     end
-    if not again then break end
+    -- what only has to be sent is never made or bought: from the one who was asked, then from the others who have it. Only what no order that
+    -- was there before needs, as a material or finished: else it would have to be mailed straight back
+    if not again then
+      for _, r in ipairs(reqs) do
+        if r.fetch then
+          local x = r.n
+          for _, o in ipairs(P.Kids(st, r.id)) do x = x - o.n end
+          local from = x > 0 and shares(r.who) and r.who ~= r.to and { r.who } or {}
+          for _, c in ipairs(x > 0 and holders(r.item, r.to) or {}) do if c ~= r.who then from[#from + 1] = c end end
+          for _, c in ipairs(from) do
+            local k = x > 0 and S.Mates(r.to, c) and take(c, r.item, x, true) or 0
+            if k > 0 then x = x - k; order(r.id, nil, r.item, k, c, r.to, "stock") end
+          end
+          r.bad = x > 0 and x or nil
+        end
+      end
+      break
+    end
   end
   return st
 end
@@ -420,7 +441,7 @@ local function finish()
     local t, r = {}, A.Copy(g.list[1])
     for i, x in ipairs(g.items) do t[i] = ("%d x %s"):format(x.n, D.Name(x.item)) end
     A:Print(("your order is here: %s."):format(table.concat(t, ", ")))
-    r.n, r.more = g.items[1].n, #g.items > 1 and #g.items - 1 or nil
+    r.n, r.fetch, r.more = g.items[1].n, g.fetch, #g.items > 1 and #g.items - 1 or nil
     A:Send("AO_DONE", r)
   end
   local old = byId(A.db.reqs, function(r) return r.state end)
@@ -469,6 +490,42 @@ function P.Request(d)
   P.Run()
   return r
 end
+-- for other addons (B.O.A.B.'s search asks for this): something another of your characters has lying there is mailed to the one you're on.
+-- d = { item, n, name = that character's, class }; returns true, or false and why, in a few words
+function P.Fetch(d)
+  if type(d) ~= "table" then return false, "nothing was asked for" end
+  local item, n, name = tonumber(d.item), floor(tonumber(d.n) or 1), type(d.name) == "string" and not A.Secret(d.name) and d.name or nil
+  if not item or not name or n < 1 then return false, "it isn't clear what to send" end
+  if not S.ready or not S.Me() then return false, "your bags haven't been read yet, try again in a moment" end
+  local list, all = {}, 0
+  for _, id in ipairs(S.List()) do
+    local c = A.db.chars[id]
+    if c.name == name or c.short == name then
+      all = all + 1
+      if not d.class or not c.class or c.class == d.class then list[#list + 1] = id end
+    end
+  end
+  if #list == 0 then return false, all > 0 and "AltOrders knows another character by that name" or ("AltOrders doesn't know %s yet: log in to it once"):format(name) end
+  -- (two of that name: the one who can send it)
+  local function free(id) return id ~= A.me and S.Mates(A.me, id) and (S.Has(id, item, true)) or -1 end
+  table.sort(list, function(a, b) local x, y = free(a), free(b); if x ~= y then return x > y end return a < b end)
+  local who = list[1]
+  local c = A.db.chars[who]
+  if who == A.me then return false, "that's the character you're on" end
+  if not S.Mates(A.me, who) then return false, name .. " can't send you mail: another side or realm" end
+  if c.share == false then return false, name .. " keeps its things (Characters page)" end
+  local has = free(who)
+  if has <= 0 then return false, (S.Has(who, item)) > 0 and "it's soulbound there" or name .. " doesn't have it any more" end
+  if has < n then return false, ("%s only has %d of them"):format(name, has) end
+  local r = { item = item, n = n, to = A.me, who = who, fetch = true }
+  local st, ids = P.PreviewAll({ r })
+  local got = 0
+  for _, o in ipairs(P.Kids(st, ids[1])) do if o.who == who then got = got + o.n end end
+  if got < n then return false, got > 0 and ("only %d of them are free, the rest is for another order"):format(got) or "it's meant for another order already" end
+  P.Request(r)
+  return true
+end
+A.Fetch = P.Fetch
 function P.Cancel(id)
   local r = A.db.reqs[id]
   if not r then return end

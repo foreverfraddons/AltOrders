@@ -201,3 +201,82 @@ function D.VendorFor(item, side)
 end
 -- the level it's found at, about
 function D.Level(item) local _, _, lv = D.Class(item); return lv or 1 end
+
+-- ------------------------------------------------------------------ what it's worth, what it takes to make it (in copper, for one)
+local function auctionator(what, item)
+  local x = _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1
+  local f = x and x["Get" .. what .. "PriceByItemID"]
+  local ok, p = pcall(f or error, "AltOrders", item)
+  return ok and type(p) == "number" and p > 0 and p or nil
+end
+-- whether there are auction prices at all: they are Auctionator's, from its last scan
+function D.Auctions() local x = _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1; return type(x and x.GetAuctionPriceByItemID) == "function" end
+-- kept for a little while: one look at the page asks for the same materials over and over
+local prices, costs, looked, mates = {}, {}, nil, {}
+local function fresh() local now = GetTime(); if not looked or now - looked > 15 then prices, costs, looked, mates = {}, {}, now, A.Scan.List(A.me) end end
+-- what the auction house or a vendor gives for one: the price, "ah" / "vendor"; nil: nobody knows
+function D.Worth(item)
+  local ah = not D.Binds(item) and auctionator("Auction", item) or nil
+  local v = select(11, (C_Item and C_Item.GetItemInfo or GetItemInfo)(item))
+  if type(v) ~= "number" or A.Secret(v) then v = (row("iprice", item) or {})[2] end
+  v = tonumber(v) or 0
+  if ah and ah >= v then return ah, "ah" end
+  if v > 0 then return v, "vendor" end
+end
+-- what a vendor who always has it takes for one
+local function shop(item, side)
+  local p = auctionator("Vendor", item)
+  if p then return p end
+  if not D.VendorFor(item, side) then return nil end
+  local r = row("iprice", item)
+  local buy, sell = tonumber(r and r[1]) or 0, tonumber(r and r[2]) or 0
+  -- (vials, spices and the like: the database has the price of five)
+  if sell > 0 and buy >= sell * 8 then buy = buy / 5 end
+  return buy > 0 and buy or nil
+end
+-- the cheapest way to get one: from a vendor, at the auction house, or made by one of your characters; nil: no price known
+local function price(item, side, seen, deep)
+  local k = side .. item
+  if prices[k] ~= nil then return prices[k] or nil end
+  local best = shop(item, side)
+  local ah = not D.Binds(item) and auctionator("Auction", item)
+  if ah and (not best or ah < best) then best = ah end
+  local cut = false
+  if deep < 4 then
+    for _, spell in ipairs(D.Makers(item)) do
+      local can = false
+      for _, id in ipairs(mates) do if A.Plan.Knows(id, spell) then can = true end end
+      if can then
+        local c, _, part = D.Cost(spell, side, seen, deep + 1)
+        if part then cut = true end
+        if c and (not best or c < best) then best = c end
+      end
+    end
+  else cut = true end
+  -- (a way that went round in circles or too deep says nothing about the next time)
+  if not cut then prices[k] = best or false end
+  return best, cut
+end
+-- what the materials for one cost; nil and how many of them have no price
+function D.Cost(spell, side, seen, deep)
+  if not deep then fresh() end
+  side = side or (A.Scan.Me() or {}).side or "Horde"
+  local k = side .. spell
+  local e = costs[k]
+  if e then return e[1], e[2] end
+  local r = D.Recipe(spell)
+  if not r then return nil, 1 end
+  seen, deep = seen or {}, deep or 0
+  if seen[spell] then return nil, 1, true end
+  seen[spell] = true
+  local sum, miss, cut = 0, 0, false
+  for item, n in pairs(r.re) do
+    local p, c = price(item, side, seen, deep)
+    if c then cut = true end
+    if p then sum = sum + p * n else miss = miss + 1 end
+  end
+  seen[spell] = nil
+  sum = miss == 0 and sum / max(1, r.y or 1) or nil
+  if not cut or deep == 0 then costs[k] = { sum, miss } end
+  return sum, miss, cut
+end

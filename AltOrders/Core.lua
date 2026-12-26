@@ -9,8 +9,8 @@ local ADDON = ...
 local A = {}
 _G.AltOrders = A
 A.name = ADDON or "AltOrders"
-A.version = "0.6.1"
-A.REV = 10
+A.version = "0.7.0"
+A.REV = 11
 A.MEDIA = "Interface\\AddOns\\AltOrders\\Media\\"
 -- (Theme.lua and Kit.lua are Questicus' and ask for a translation: English for now)
 A.L = setmetatable({}, { __index = function(_, s) return s end, __call = function(_, s, ...) return select("#", ...) > 0 and s:format(...) or s end })
@@ -137,6 +137,7 @@ local DEFAULT = {
   opt = { panel = true, login = true, minimap = true, scale = 1, fx = true, vendor = true },
   minimap = { angle = 160 },
   win = {}, panel = {},
+  hide = {},           -- [group] = true: left out on the New order page, in every profession
 }
 local function fill(d, s)
   for k, v in pairs(s) do
@@ -157,7 +158,7 @@ local function mend(db)
     return true
   end)
   keep(db.recipes, function(r) r.y = num(r.y) and r.y > 0 and r.y or 1 return num(r.s) and type(r.re) == "table" end)
-  keep(db.reqs, function(r, id) return num(id, r.id, r.n, r.item, r.spell) and type(r.who) == "string" and type(r.to) == "string" end)
+  keep(db.reqs, function(r, id) return num(id, r.id, r.n, r.item) and (num(r.spell) or r.fetch == true) and type(r.who) == "string" and type(r.to) == "string" end)
   keep(db.orders, function(o, id) o.sent, o.got = tonumber(o.sent) or 0, tonumber(o.got) or 0 return num(id, o.id, o.n, o.item, o.req) and type(o.who) == "string" and type(o.to) == "string" end)
   keep(db.parcels, function(p, id)
     if not num(id, p.id) or type(p.items) ~= "table" or type(p.from) ~= "string" or type(p.to) ~= "string" then return false end

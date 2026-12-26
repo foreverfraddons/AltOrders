@@ -995,7 +995,7 @@ function F.Party(r)
   f.held = false
   f.icon:SetTexture(select(3, D.Item(r.item)) or "Interface\\Icons\\INV_Misc_QuestionMark")
   f.title:SetText("Your order is here")
-  local by = maker and maker ~= A.me and (", made by %s"):format(S.Name(maker)) or ""
+  local by = maker and maker ~= A.me and (r.fetch and ", sent by %s" or ", made by %s"):format(S.Name(maker)) or ""
   local function counted(n) f.what:SetText(("%d x %s%s%s"):format(n, D.Link(r.item), r.more and (" and %d more"):format(r.more) or "", by)) end
   -- the line of them
   local w = min(330, (#hands - 1) * 100)
