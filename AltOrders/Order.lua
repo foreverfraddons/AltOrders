@@ -233,6 +233,13 @@ local function overlaps()
 end
 
 -- ------------------------------------------------------------------ the page
+-- the level it takes to use something, in words, and its colour: red while the one you're on is below it
+local function level(item)
+  local lv, unknown = D.UseLevel(item)
+  if lv <= 1 then return unknown and "Level ?" or "Any level", "dim" end
+  local me = S.Me()
+  return "Level " .. lv, me and me.level and me.level < lv and "bad" or "gold"
+end
 local function step(l) return max(1, (D.Recipe(l.spell) or {}).y or 1) end
 W.Page({ key = "new", before = "orders", title = "New order", tab = "New order", right = 306, head = 102, draw = function(c, w, h, b)
   local top, right, rw = b.top, b.right, b.rw
@@ -307,9 +314,11 @@ W.Page({ key = "new", before = "orders", title = "New order", tab = "New order",
           local has = find(e.spell) ~= nil
           c:Card(cx, cy, cw, 40, { sel = has, item = e.r.m, fn = function() toggle(e) end })
           c:Icon(cx + 7, cy + 7, 26, icon, T.Kit.Qual(q))
-          c:Text(cx + 42, cy + 5, cw - 64, x.name, 12, T.Kit.Qual(q))
+          local lv, lc = level(e.r.m)
+          c:Text(cx + cw - 7, cy + 5, 62, lv, 12, lc, { right = true })
+          c:Text(cx + 42, cy + 5, cw - 115, x.name, 12, T.Kit.Qual(q))
           c:Text(cx + 42, cy + 21, cw - 64, S.Name(e.who[1]) .. (#e.who > 1 and A.Color(T.HEX.dim, " +" .. #e.who - 1) or "") .. (x.b[1] and "   " .. A.Color(T.HEX.gold, O.Words(x.b)) or ""), 11, "dim")
-          c:Text(cx + cw - 20, cy + 12, 14, has and "-" or "+", 15, "gold")
+          c:Text(cx + cw - 8, cy + 20, 14, has and "-" or "+", 14, "gold", { right = true })
         end
         y = y + ceil(rows / 2) * 44 + 2
       end
@@ -370,6 +379,8 @@ W.Page({ key = "new", before = "orders", title = "New order", tab = "New order",
       right:Input(iw - 83, ly + 2, 46, 22, tostring(l.n), function(t) set(max(1, tonumber(t) or l.n)) end)
       right:Button(iw - 34, ly + 2, 22, 22, "+", function() set(l.n + (IsShiftKeyDown() and 5 or 1) * s) end, { tip = "Shift: five at a time" })
       ly = ly + max(28, nh + 11)
+      local lv, lc = level(r.m)
+      if lc ~= "dim" then right:Text(36, ly - 3, iw - 46, lv, 11, lc); ly = ly + 13 end
       if l.why then local _, th = right:Text(36, ly, iw - 46, l.why, 11, "bad", { wrap = true }); ly = ly + th + 6
       else
         local text, color = state(st, ids[l])

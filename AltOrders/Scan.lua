@@ -366,7 +366,7 @@ A:On("MAIL_INBOX_UPDATE", function()
   A.After(0.2, quiet)
   readMail()
 end)
-A:On("PLAYER_LEVEL_UP", function(lv) local c = S.Me(); if c and type(lv) == "number" then c.level = lv end end)
+A:On("PLAYER_LEVEL_UP", function(lv) local c = S.Me(); if c and type(lv) == "number" then c.level = lv; A:Send("AO_CHANGED") end end)
 
 -- how many of an item: everywhere it's known to be (post = only what can be mailed), and where
 function S.Has(id, item, post)

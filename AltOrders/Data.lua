@@ -57,12 +57,12 @@ function D.Class(id)
   local f = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
   if f then local _, _, _, _, _, c, s = f(id); return c, s, nil end
 end
--- the level it takes to use it
+-- the level it takes to use it; true after it: not known yet
 function D.UseLevel(id)
   local r = row("item", id)
   local lv = select(5, (C_Item and C_Item.GetItemInfo or GetItemInfo)(id))
   if type(lv) == "number" and not A.Secret(lv) then return lv end
-  return r and tonumber(r[3]) or 0
+  return r and tonumber(r[3]) or 0, not r
 end
 -- where it's worn, as the game counts the slots (5 and 20 are both chests); 0: nowhere
 local EQUIP = { INVTYPE_HEAD = 1, INVTYPE_NECK = 2, INVTYPE_SHOULDER = 3, INVTYPE_BODY = 4, INVTYPE_CHEST = 5, INVTYPE_WAIST = 6, INVTYPE_LEGS = 7, INVTYPE_FEET = 8,

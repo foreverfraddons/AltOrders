@@ -9,8 +9,8 @@ local ADDON = ...
 local A = {}
 _G.AltOrders = A
 A.name = ADDON or "AltOrders"
-A.version = "0.6.0"
-A.REV = 9
+A.version = "0.6.1"
+A.REV = 10
 A.MEDIA = "Interface\\AddOns\\AltOrders\\Media\\"
 -- (Theme.lua and Kit.lua are Questicus' and ask for a translation: English for now)
 A.L = setmetatable({}, { __index = function(_, s) return s end, __call = function(_, s, ...) return select("#", ...) > 0 and s:format(...) or s end })
