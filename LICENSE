@@ -21,6 +21,10 @@ Without written permission from the author you may not:
 Forking this repository through GitHub, where GitHub's own terms allow it,
 gives you no further rights to the code or its designs.
 
+Parts made by others, if any, belong to them and stay under their own terms.
+This notice does not cover or limit those parts:
+- ForeverDB, a separate addon: GPL-3.0.
+
 AltOrders is provided as it is, without any warranty. The author is not liable
 for any damage that comes from using it.
 
