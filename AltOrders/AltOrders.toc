@@ -2,7 +2,7 @@
 ## Title: |cffe0a87fAltOrders|r
 ## Notes: Work orders between your own characters: ask an alt to craft something, and AltOrders finds the materials on all of them, sends each one its part (mail it, farm it, make it) and guides you through it when you log in.
 ## Author: Fatedfr
-## Version: 0.7.1
+## Version: 0.7.2
 ## X-License: All Rights Reserved
 ## IconTexture: Interface\AddOns\AltOrders\Media\icon
 ## SavedVariables: AltOrdersDB

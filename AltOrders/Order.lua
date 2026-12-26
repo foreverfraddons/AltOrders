@@ -341,15 +341,17 @@ W.Page({ key = "new", before = "orders", title = "New order", tab = "New order",
   field(87, "to", { "Up to level", "Leaves out what takes a higher level. Empty: up to the highest." })
   local usable = not N.from and N.to == my
   top:Button(126, fy, 70, 24, "I can use", function() N.from, N.to = nil, not usable and my or nil; W.Refresh() end, { sel = usable, tip = { "I can use", ("Only what the character you're on can use now: up to level %d."):format(my) } })
-  local bx = 202
+  local bx = 208
   local ah = D.Auctions()
   local src = ah and "Prices: Auctionator's last scan, and vendors." or "Without Auctionator only vendor prices are known."
-  for _, k in ipairs({ { nil, "By name", 60, { "By name", "Foods and elixirs by what they give, everything else by name." } },
-    { "cheap", "Cheapest", 66, { "Cheapest first", "What the materials for one cost to buy, the cheapest first. What you have already isn't taken off. " .. src } },
-    { "worth", "Worth most", 78, { "Worth most first", "What one sells for, the most first. " .. src } },
-    { "profit", "Profit", 48, { "Most profit first", "What one sells for at the auction house or to a vendor, whichever is higher, less what its materials cost. The auction house's own cut isn't taken off. " .. src } } }) do
-    top:Button(bx, fy, k[3], 24, k[2], function() A.db.sort = k[1]; N.at = nil; W.Refresh() end, { sel = A.db.sort == k[1], tip = k[4] })
-    bx = bx + k[3] + 3
+  -- (none of them lit: by what they give and by name)
+  for _, k in ipairs({ { "cheap", "Cheapest", 70, { "Cheapest first", "What the materials for one cost to buy, the cheapest first. What you have already isn't taken off. " .. src } },
+    { "worth", "Worth most", 90, { "Worth most first", "What one sells for, the most first. " .. src } },
+    { "profit", "Profit", 56, { "Most profit first", "What one sells for at the auction house or to a vendor, whichever is higher, less what its materials cost. The auction house's own cut isn't taken off. " .. src } } }) do
+    local on = A.db.sort == k[1]
+    if on then k[4][3] = "Press again for the usual order, by name." end
+    top:Button(bx, fy, k[3], 24, k[2], function() A.db.sort = not on and k[1] or nil; N.at = nil; W.Refresh() end, { sel = on, tip = k[4] })
+    bx = bx + k[3] + 6
   end
   local gone = 0
   for _ in pairs(A.db.hide) do gone = gone + 1 end
