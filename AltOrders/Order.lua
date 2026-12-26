@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- The New order page: every profession your characters have, once; what all of them can make, in groups that open and close; and a list you fill,
 -- boxed by who makes it (design 2, picked by the author 2026-12-25). Sending it makes one order for each of them.
 local A = AltOrders

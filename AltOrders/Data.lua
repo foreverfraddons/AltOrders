@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- What an item is, which recipe makes it and what that takes, where it comes from. Recipes: what the profession window said on any of
 -- your characters (the game is right), else ForeverDB. Sources: ForeverDB; without it, from the kind of item.
 local A = AltOrders

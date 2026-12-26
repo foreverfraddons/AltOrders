@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- Moving things: letters between your characters (parcels), out of the bank, from a vendor, onto a shopping or farm list.
 --   parcel { id, from, to, items = { { o = order, item, n } }, t, st = "sent" (on its way) / "seen" (in the mailbox) / "taken" / "back" }
 -- Its number stands in the letter's subject, so it's recognised at the other end whoever opens it.

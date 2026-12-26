@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- AltOrders' drawing board, made from Questicus' Kit.lua by the dev kit's sync_look.py: change it there, not here.
 -- Questicus' drawing board for the big window's pages (Hub.lua, HubPages*.lua): a page is painted from top to bottom every
 -- time something changes, with cards, texts, icons, bars and buttons taken from a pool. Nothing is kept between two

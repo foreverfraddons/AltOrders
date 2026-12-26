@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- At a vendor who has something an order here needs (the author, 2026-12-25: "move to the page in the vendor the item is on and highlight the
 -- item with a glow and a tooltip that says buy 3 of these and a button on the tooltip that automatically buys 3").
 -- The glow finds the item's button by the number the game gives it, so it also works in EllesmereUI's vendor lists; where the button can't be

@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- Which colours and font: Questicus' own when it's installed; else EllesmereUI's, when that is; else the same theme with its built-in
 -- colours. (Theme.lua asks here, under the names it knows from Questicus.)
 local A = AltOrders

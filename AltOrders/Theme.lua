@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- AltOrders' look, made from Questicus' Theme.lua by the dev kit's sync_look.py: change it there, not here.
 -- Questicus UI kit: rounded dark panels with gold trim, drawn like Command Center.
 local Q = AltOrders

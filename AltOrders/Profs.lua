@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- The profession window beside an open mailbox (the author, 2026-12-25, with a picture): it stands under the small panel, both of them go where the
 -- mail window goes, never the other way round. Its own place, and what MoveAny or EllesmereUI remember of it, isn't touched: they listen to
 -- SetPoint on the window itself, this goes past them, and it's back where it was once the mailbox closes.

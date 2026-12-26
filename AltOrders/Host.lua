@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- The minimap button, and AltOrders' place in Command Center when that's installed (a gold glyph there, its own picture here).
 local A = AltOrders
 local W = A.Window

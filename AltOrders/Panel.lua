@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- The small panel beside the game: on a route the step you're on, what comes after it and Pause / End; else what there is to do on this
 -- character, with Start order. It's there while there is something to do or to wait for.
 local A = AltOrders

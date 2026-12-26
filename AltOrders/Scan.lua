@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- What each of your characters is, can make and has. Read while you play it, kept for when you're on another one:
 --   A.db.chars[guid] = { name, short, realm, server, side, class, level, seen, profs = { [line] = { rank, max, read } }, known = { [spell] = true },
 --     cd = { [spell] = when it's ready }, bag / bank / mail = { [item] = n }, bagB / bankB = the bound ones among them, bankAt, mailAt,

@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- In words: how an order stands, and what the character you're on should do next.
 local A = AltOrders
 local D, S, P, C, M, L = A.Data, A.Scan, A.Plan, A.Craft, A.Post, A.Places

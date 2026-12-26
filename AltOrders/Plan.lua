@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- Who does what. You ask for something (a request); from it come orders, each with one character that has to deliver an item to another:
 --   request  { id, item, spell, n, to, who = the one asked to make it, stock = false: made new, t, state = nil / "done" / "cancelled", way }
 --   order    { id, req, up = the order it's for (nil: for the request), item, n, who, to, how = "craft" / "stock" / "farm", spell, kind,

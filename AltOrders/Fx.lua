@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- What moves (the courier line, picked by the author 2026-12-25):
 --   sending    things fly from the small panel onto a packing list over the mail window, the list folds up when you send it and, once the game
 --              has taken the letter, runs along a line on the panel from you to the one who gets it

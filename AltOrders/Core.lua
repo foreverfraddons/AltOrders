@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- AltOrders: work orders between your own characters (user 2026-12-25: "send work orders to other characters, for them to
 -- make with their professions ... automatically check if we have the mats on any character, send the work orders accordingly").
 -- Core: namespace, saved data, events, small helpers, the slash command.

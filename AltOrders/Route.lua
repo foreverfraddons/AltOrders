@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- An order as a route: mailbox, bank, vendors, farming, crafting, mailing it on - one step after the other, on every character it takes
 -- (user 2026-12-25). It holds one order, several, or all there are (user 06:46: "gather all mats for all orders, craft all at once, send them all
 -- off at once"): what they need is fetched on one trip, then everything is crafted, then mailed.

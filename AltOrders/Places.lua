@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- Where to go for a step: the nearest mailbox, banker, auction house, the vendor who has the most of what's needed, an anvil, and the
 -- best farming loop. EyeKneed knows all of these (user 2026-12-25: "eyekneed provide farming routes and npc locations").
 local A = AltOrders

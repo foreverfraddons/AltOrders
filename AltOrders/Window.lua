@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- The big window, drawn like Questicus': the order board (the layout the author picked, 2026-12-25) and the pages behind the buttons at the top
 -- right; what to do next at the bottom of all of them.
 --   W.Page{ key, title, tab = its button at the top (none: opened from elsewhere), draw, left(c, w) = what stands at the top left instead of the title, split = a list of its own on the left, right = one on the right, head = height of the board over all three }

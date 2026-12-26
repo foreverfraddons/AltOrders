@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- How the things that can be made are sorted for the New order page (the author, 2026-12-25: groups like in the profession windows; "for cooking sort
 -- it by stat benefits and for alchemy sort it by type ... one of each without overlapping the buffs, enchanting is good by slot").
 local A = AltOrders

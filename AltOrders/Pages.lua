@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- The pages of the big window: the board, how to get each piece, New order, Orders, Characters, Options.
 local A = AltOrders
 local T = A.T

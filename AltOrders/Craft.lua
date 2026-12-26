@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt: no copying or reuse without permission.
 -- Crafting by a click, as many as the order still takes: the profession's window has to be open for it (the game's rule), so the first
 -- click opens it. A batch only ever starts with your click, and never while something else is being cast.
 local A = AltOrders
