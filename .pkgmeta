@@ -1,0 +1,8 @@
+package-as: AltOrders
+
+move-folders:
+  AltOrders/AltOrders: AltOrders
+
+ignore:
+  - README.md
+  - .github

@@ -1,0 +1,31 @@
+## Interface: 16001, 120007
+## Title: |cffe0a87fAltOrders|r
+## Notes: Work orders between your own characters: ask an alt to craft something, and AltOrders finds the materials on all of them, sends each one its part (mail it, farm it, make it) and guides you through it when you log in.
+## Author: Fatedfr
+## Version: 0.6.0
+## IconTexture: Interface\AddOns\AltOrders\Media\icon
+## SavedVariables: AltOrdersDB
+## OptionalDeps: ForeverDB, EverArrow, EyeKneed, Questicus, CommandCenter, EllesmereUI, Auctionator
+## X-CommandCenter-Module: 1
+
+Core.lua
+Look.lua
+Theme.lua
+Kit.lua
+Data.lua
+Scan.lua
+Plan.lua
+Craft.lua
+Post.lua
+Places.lua
+Steps.lua
+Route.lua
+Window.lua
+Pages.lua
+Sort.lua
+Order.lua
+Fx.lua
+Panel.lua
+Vendor.lua
+Profs.lua
+Host.lua
